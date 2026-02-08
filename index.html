@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ziva AI - Your Personal Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: #000;
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #fff;
+        }
+
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* Welcome Screen */
+        #welcome-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #0a1628 0%, #000 100%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease, visibility 1s ease;
+        }
+
+        #welcome-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .ziva-avatar-container {
+            position: relative;
+            width: 250px;
+            height: 250px;
+            margin-bottom: 30px;
+        }
+
+        .ziva-avatar {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00d4ff, #0066ff, #9933ff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: avatarPulse 2s ease-in-out infinite, avatarFloat 3s ease-in-out infinite;
+            box-shadow: 
+                0 0 60px rgba(0, 212, 255, 0.5),
+                0 0 100px rgba(0, 102, 255, 0.3),
+                inset 0 0 60px rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ziva-avatar::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+        }
+
+        .ziva-avatar i {
+            font-size: 100px;
+            color: #fff;
+            text-shadow: 0 0 30px rgba(255,255,255,0.8);
+            animation: iconGlow 2s ease-in-out infinite alternate;
+            z-index: 1;
+        }
+
+        @keyframes avatarPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes avatarFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes iconGlow {
+            0% { text-shadow: 0 0 30px rgba(255,255,255,0.5); }
+            100% { text-shadow: 0 0 60px rgba(255,255,255,1), 0 0 100px rgba(0, 212, 255, 0.8); }
+        }
+
+        .glow-ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 212, 255, 0.5);
+            animation: ringExpand 3s ease-out infinite;
+        }
+
+        .glow-ring:nth-child(1) { animation-delay: 0s; }
+        .glow-ring:nth-child(2) { animation-delay: 1s; }
+        .glow-ring:nth-child(3) { animation-delay: 2s; }
+
+        @keyframes ringExpand {
+            0% {
+                width: 250px;
+                height: 250px;
+                opacity: 1;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+            }
+            100% {
+                width: 500px;
+                height: 500px;
+                opacity: 0;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        .namaste-hands {
+            position: absolute;
+            bottom: -30px;
+            font-size: 60px;
+            animation: namasteAnim 2s ease-in-out infinite;
+            z-index: 2;
+        }
+
+        @keyframes namasteAnim {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            25% { transform: scale(1.1) rotate(-5deg); }
+            75% { transform: scale(1.1) rotate(5deg); }
+        }
+
+        .welcome-text {
+            text-align: center;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .welcome-text.show {
+            animation: textReveal 1s ease forwards;
+        }
+
+        @keyframes textReveal {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .welcome-text h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            background: linear-gradient(90deg, #00d4ff, #0066ff, #9933ff, #00d4ff);
+            background-size: 300% 100%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientMove 3s ease infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .welcome-lines {
+            margin-top: 20px;
+            min-height: 120px;
+        }
+
+        .welcome-line {
+            font-size: 1.4rem;
+            color: #00d4ff;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.8);
+            opacity: 0;
+            transform: translateY(20px);
+            margin: 10px 0;
+            transition: all 0.5s ease;
+        }
+
+        .welcome-line.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .welcome-line.typing::after {
+            content: '|';
+            animation: blink 0.7s infinite;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .sound-wave {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            margin-top: 20px;
+            height: 40px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .sound-wave.active {
+            opacity: 1;
+        }
+
+        .sound-wave span {
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(180deg, #00d4ff, #9933ff);
+            border-radius: 2px;
+            animation: soundWave 0.5s ease-in-out infinite alternate;
+        }
+
+        .sound-wave span:nth-child(1) { animation-delay: 0s; height: 15px; }
+        .sound-wave span:nth-child(2) { animation-delay: 0.1s; height: 25px; }
+        .sound-wave span:nth-child(3) { animation-delay: 0.2s; height: 35px; }
+        .sound-wave span:nth-child(4) { animation-delay: 0.3s; height: 25px; }
+        .sound-wave span:nth-child(5) { animation-delay: 0.4s; height: 15px; }
+
+        @keyframes soundWave {
+            0% { transform: scaleY(0.5); }
+            100% { transform: scaleY(1.5); }
+        }
+
+        .loading-container {
+            width: 300px;
+            margin-top: 40px;
+            opacity: 0;
+        }
+
+        .loading-container.show {
+            animation: textReveal 1s ease forwards;
+        }
+
+        .loading-text {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #00d4ff;
+            font-size: 0.9rem;
+            letter-spacing: 3px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .loading-bar {
+            height: 4px;
+            background: rgba(0, 212, 255, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .loading-progress {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00d4ff, #0066ff, #9933ff);
+            border-radius: 2px;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.8);
+            transition: width 0.1s ease;
+        }
+
+        #main-container {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: none;
+            flex-direction: column;
+        }
+
+        #main-container.show {
+            display: flex;
+            animation: fadeIn 1s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        header {
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 20, 40, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.3);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #00d4ff, #0066ff);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.5);
+            animation: logoPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes logoPulse {
+            0%, 100% { box-shadow: 0 0 30px rgba(0, 212, 255, 0.5); }
+            50% { box-shadow: 0 0 50px rgba(0, 212, 255, 0.8); }
+        }
+
+        .logo-icon i {
+            font-size: 24px;
+            color: #fff;
+        }
+
+        .logo-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00d4ff, #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #00ff88;
+            font-size: 0.9rem;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: #00ff88;
+            border-radius: 50%;
+            animation: statusPulse 1.5s ease-in-out infinite;
+            box-shadow: 0 0 10px #00ff88;
+        }
+
+        @keyframes statusPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        .upload-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: rgba(153, 51, 255, 0.2);
+            border: 1px solid rgba(153, 51, 255, 0.5);
+            border-radius: 25px;
+            color: #c77dff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .upload-btn:hover {
+            background: rgba(153, 51, 255, 0.3);
+            border-color: #9933ff;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(153, 51, 255, 0.3);
+        }
+
+        .upload-btn i {
+            font-size: 16px;
+        }
+
+        #excel-input {
+            display: none;
+        }
+
+        .chat-container {
+            flex: 1;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-height: 500px;
+            scrollbar-width: thin;
+            scrollbar-color: #00d4ff #0a1628;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #0a1628;
+            border-radius: 3px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #00d4ff, #0066ff);
+            border-radius: 3px;
+        }
+
+        .message {
+            display: flex;
+            gap: 15px;
+            animation: messageSlide 0.5s ease;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .message.ai .message-avatar {
+            background: linear-gradient(135deg, #00d4ff, #0066ff);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, #9933ff, #ff00ff);
+            box-shadow: 0 0 20px rgba(153, 51, 255, 0.5);
+        }
+
+        .message-avatar i {
+            font-size: 20px;
+            color: #fff;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            position: relative;
+        }
+
+        .message.ai .message-content {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 20px 20px 20px 5px;
+        }
+
+        .message.user .message-content {
+            background: rgba(153, 51, 255, 0.1);
+            border: 1px solid rgba(153, 51, 255, 0.3);
+            border-radius: 20px 20px 5px 20px;
+        }
+
+        .message-text {
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        .message.ai .message-text {
+            color: #e0f7ff;
+        }
+
+        .message.user .message-text {
+            color: #f0e0ff;
+        }
+
+        .speak-btn {
+            position: absolute;
+            bottom: -10px;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, #00d4ff, #0066ff);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.5);
+        }
+
+        .speak-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 25px rgba(0, 212, 255, 0.8);
+        }
+
+        .speak-btn i {
+            font-size: 12px;
+            color: #fff;
+        }
+
+        .input-container {
+            background: rgba(0, 20, 40, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .input-container:focus-within {
+            border-color: #00d4ff;
+            box-shadow: 0 0 50px rgba(0, 212, 255, 0.4);
+        }
+
+        .input-container input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #fff;
+            font-size: 1rem;
+            padding: 15px 20px;
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        .input-container input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .input-btn {
+            width: 50px;
+            height: 50px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .voice-btn {
+            background: linear-gradient(135deg, #9933ff, #ff00ff);
+            box-shadow: 0 0 20px rgba(153, 51, 255, 0.5);
+        }
+
+        .voice-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(153, 51, 255, 0.8);
+        }
+
+        .voice-btn.listening {
+            animation: listeningPulse 1s ease-in-out infinite;
+            background: linear-gradient(135deg, #ff0080, #ff00ff);
+        }
+
+        @keyframes listeningPulse {
+            0%, 100% { 
+                transform: scale(1);
+                box-shadow: 0 0 20px rgba(255, 0, 128, 0.5);
+            }
+            50% { 
+                transform: scale(1.2);
+                box-shadow: 0 0 40px rgba(255, 0, 128, 1);
+            }
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #00d4ff, #0066ff);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.8);
+        }
+
+        .input-btn i {
+            font-size: 20px;
+            color: #fff;
+        }
+
+        .demo-questions {
+            margin-top: 30px;
+            padding: 20px;
+        }
+
+        .demo-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: #00d4ff;
+            margin-bottom: 20px;
+            text-align: center;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .demo-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .demo-btn {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            padding: 10px 20px;
+            border-radius: 25px;
+            color: #00d4ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .demo-btn:hover {
+            background: rgba(0, 212, 255, 0.2);
+            border-color: #00d4ff;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+        }
+
+        .thinking {
+            display: flex;
+            gap: 5px;
+            padding: 10px;
+        }
+
+        .thinking span {
+            width: 10px;
+            height: 10px;
+            background: #00d4ff;
+            border-radius: 50%;
+            animation: thinking 1.4s ease-in-out infinite;
+        }
+
+        .thinking span:nth-child(1) { animation-delay: 0s; }
+        .thinking span:nth-child(2) { animation-delay: 0.2s; }
+        .thinking span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes thinking {
+            0%, 100% { 
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            50% { 
+                transform: translateY(-15px);
+                opacity: 1;
+            }
+        }
+
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 2000;
+            animation: toastSlide 0.5s ease;
+            max-width: 400px;
+        }
+
+        @keyframes toastSlide {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast.success {
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid rgba(0, 255, 136, 0.5);
+            color: #00ff88;
+        }
+
+        .toast.error {
+            background: rgba(255, 100, 100, 0.2);
+            border: 1px solid rgba(255, 100, 100, 0.5);
+            color: #ff6b6b;
+        }
+
+        .toast.info {
+            background: rgba(0, 212, 255, 0.2);
+            border: 1px solid rgba(0, 212, 255, 0.5);
+            color: #00d4ff;
+        }
+
+        .toast i {
+            font-size: 20px;
+        }
+
+        .toast-content {
+            flex: 1;
+        }
+
+        .toast-title {
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .toast-message {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .toast-close {
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            padding: 5px;
+            opacity: 0.7;
+            transition: opacity 0.3s;
+        }
+
+        .toast-close:hover {
+            opacity: 1;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 3000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: linear-gradient(135deg, #0a1628, #1a0a28);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: modalSlide 0.3s ease;
+        }
+
+        @keyframes modalSlide {
+            from {
+                transform: scale(0.9) translateY(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+        }
+
+        .modal-header h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: #00d4ff;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: #ff6b6b;
+            font-size: 24px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .modal-close:hover {
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            color: rgba(255, 255, 255, 0.9);
+            line-height: 1.8;
+        }
+
+        .modal-body h3 {
+            color: #00d4ff;
+            margin: 20px 0 10px;
+            font-size: 1.1rem;
+        }
+
+        .excel-example {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .excel-example table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .excel-example th {
+            background: rgba(0, 212, 255, 0.2);
+            padding: 12px 15px;
+            text-align: left;
+            color: #00d4ff;
+            font-weight: 600;
+        }
+
+        .excel-example td {
+            padding: 10px 15px;
+            border-top: 1px solid rgba(0, 212, 255, 0.1);
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .tip-box {
+            background: rgba(153, 51, 255, 0.1);
+            border: 1px solid rgba(153, 51, 255, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .tip-box h4 {
+            color: #c77dff;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tip-box ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .tip-box li {
+            padding: 5px 0;
+            padding-left: 20px;
+            position: relative;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .tip-box li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: #00ff88;
+        }
+
+        /* Footer */
+        footer {
+            background: rgba(0, 20, 40, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 50px 40px 30px;
+            border-top: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 40px;
+        }
+
+        .footer-section h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            color: #00d4ff;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .footer-section p {
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.8;
+            font-size: 0.95rem;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            color: rgba(255, 255, 255, 0.7);
+            transition: all 0.3s ease;
+        }
+
+        .contact-item:hover {
+            color: #00d4ff;
+        }
+
+        .contact-item i {
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #00d4ff;
+            transition: all 0.3s ease;
+        }
+
+        .contact-item:hover i {
+            background: rgba(0, 212, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .social-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .social-link {
+            width: 45px;
+            height: 45px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #00d4ff;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .social-link:hover {
+            background: #00d4ff;
+            color: #000;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.5);
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 30px;
+            margin-top: 30px;
+            border-top: 1px solid rgba(0, 212, 255, 0.2);
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .footer-bottom span {
+            color: #00d4ff;
+        }
+
+        .feature-list {
+            list-style: none;
+        }
+
+        .feature-list li {
+            padding: 10px 0;
+            color: rgba(255, 255, 255, 0.7);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .feature-list li i {
+            color: #00d4ff;
+        }
+
+        .qa-counter {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .qa-counter .count {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #00d4ff;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .qa-counter .label {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .welcome-text h1 {
+                font-size: 2rem;
+            }
+
+            .welcome-line {
+                font-size: 1rem;
+                padding: 0 10px;
+            }
+
+            .ziva-avatar-container {
+                width: 180px;
+                height: 180px;
+            }
+
+            .ziva-avatar i {
+                font-size: 70px;
+            }
+
+            header {
+                padding: 15px 20px;
+                justify-content: center;
+            }
+
+            .header-right {
+                justify-content: center;
+            }
+
+            .logo-text {
+                font-size: 1.4rem;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+
+            .demo-grid {
+                flex-direction: column;
+            }
+
+            .demo-btn {
+                width: 100%;
+                text-align: center;
+            }
+
+            .footer-content {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+
+            .contact-item {
+                justify-content: center;
+            }
+
+            .social-links {
+                justify-content: center;
+            }
+
+            .toast {
+                left: 10px;
+                right: 10px;
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- Welcome Screen -->
+    <div id="welcome-screen">
+        <div class="ziva-avatar-container">
+            <div class="glow-ring"></div>
+            <div class="glow-ring"></div>
+            <div class="glow-ring"></div>
+            <div class="ziva-avatar">
+                <i class="fas fa-robot"></i>
+            </div>
+            <div class="namaste-hands">🙏</div>
+        </div>
+        
+        <div class="welcome-text" id="welcome-text">
+            <h1>ZIVA AI</h1>
+            <div class="welcome-lines" id="welcome-lines">
+                <div class="welcome-line" id="line1"></div>
+                <div class="welcome-line" id="line2"></div>
+                <div class="welcome-line" id="line3"></div>
+            </div>
+            <div class="sound-wave" id="sound-wave">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+
+        <div class="loading-container" id="loading-container">
+            <div class="loading-text">INITIALIZING ZIVA</div>
+            <div class="loading-bar">
+                <div class="loading-progress" id="loading-progress"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div id="main-container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <span class="logo-text">ZIVA AI</span>
+            </div>
+            <div class="header-right">
+                <label class="upload-btn" for="excel-input">
+                    <i class="fas fa-file-excel"></i>
+                    <span>Upload Q&A File</span>
+                </label>
+                <input type="file" id="excel-input" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)">
+                <button class="upload-btn" onclick="showFormatModal()" style="background: rgba(0, 212, 255, 0.2); border-color: rgba(0, 212, 255, 0.5); color: #00d4ff;">
+                    <i class="fas fa-question-circle"></i>
+                    <span>View Format</span>
+                </button>
+                <div class="header-status">
+                    <div class="status-dot"></div>
+                    <span>Online</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="chat-container">
+            <div class="chat-messages" id="chat-messages"></div>
+
+            <div class="input-container">
+                <input type="text" id="user-input" placeholder="Type your question here or press mic to speak..." onkeypress="handleKeyPress(event)">
+                <button class="input-btn voice-btn" id="voice-btn" onclick="startVoiceRecognition()" title="Speak">
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <button class="input-btn send-btn" onclick="sendMessage()" title="Send">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+
+            <div class="demo-questions">
+                <h3 class="demo-title">✨ Try Popular Questions</h3>
+                <div class="demo-grid" id="demo-grid"></div>
+            </div>
+        </div>
+
+        <footer>
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>🤖 About Ziva AI</h3>
+                    <p>Ziva AI is an advanced AI assistant designed to help answer your questions. We're constantly adding new features. Currently in Testing Mode, so there may be some limitations. More incredible features coming soon!</p>
+                    <ul class="feature-list">
+                        <li><i class="fas fa-check-circle"></i> Voice Recognition Support</li>
+                        <li><i class="fas fa-check-circle"></i> Text-to-Speech Output</li>
+                        <li><i class="fas fa-check-circle"></i> Excel Q&A Upload</li>
+                        <li><i class="fas fa-clock"></i> Advanced Search (Coming Soon)</li>
+                    </ul>
+                    <div class="qa-counter">
+                        <div class="count" id="qa-count">0</div>
+                        <div class="label">Total Q&A Pairs</div>
+                    </div>
+                </div>
+
+                <div class="footer-section">
+                    <h3>📞 Contact Us</h3>
+                    <div class="contact-item">
+                        <i class="fas fa-phone"></i>
+                        <span>+91 7001761891</span>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-envelope"></i>
+                        <span>sn0394401@gmail.com</span>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>Kolkata, West Bengal, India</span>
+                    </div>
+                </div>
+
+                <div class="footer-section">
+                    <h3>🌐 Connect With Us</h3>
+                    <p>Follow us on social media to get the latest updates!</p>
+                    <div class="social-links">
+                        <a href="https://www.facebook.com/subho.naskar.401575?mibextid=ZbWKwL" class="social-link" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                        <a href="https://www.instagram.com/subhonaskar29?igsh=aTdqbHlxYXhyc3k=" class="social-link" title="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="https://x.com/Subhankar_7_" class="social-link" title="Twitter"><i class="fab fa-twitter"></i></a>
+                        <a href="https://www.linkedin.com/in/subhankar-naskar-361a093ab?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app" class="social-link" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="https://youtube.com/@subho.official999?si=rsWHZ1rNpNQuOKQm" class="social-link" title="YouTube"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© 2024 <span>Ziva AI</span>. All Rights Reserved. | Made with ❤️ in India    .  ZIVA team</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Excel Format Modal -->
+    <div class="modal-overlay" id="format-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2><i class="fas fa-file-excel"></i> Excel File Format Guide</h2>
+                <button class="modal-close" onclick="hideFormatModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p>Your Excel file must follow this format:</p>
+                
+                <h3>📋 Correct Format Example:</h3>
+                <div class="excel-example">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Column A (Question)</th>
+                                <th>Column B (Answer)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>What is the capital of India?</td>
+                                <td>New Delhi is the capital of India.</td>
+                            </tr>
+                            <tr>
+                                <td>Which is the largest ocean?</td>
+                                <td>Pacific Ocean is the largest ocean.</td>
+                            </tr>
+                            <tr>
+                                <td>Who painted Mona Lisa?</td>
+                                <td>Leonardo da Vinci painted the Mona Lisa.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>📁 Supported File Types:</h3>
+                <p>• .xlsx (Excel Workbook)<br>• .xls (Excel 97-2003)<br>• .csv (Comma Separated Values)</p>
+
+                <div class="tip-box">
+                    <h4><i class="fas fa-lightbulb"></i> Important Tips:</h4>
+                    <ul>
+                        <li>First column (A) should contain only questions</li>
+                        <li>Second column (B) should contain only answers</li>
+                        <li>First row can be a header (optional)</li>
+                        <li>Avoid empty rows</li>
+                        <li>Write clear and complete questions & answers</li>
+                        <li>Only 2 columns are required - extra columns will be ignored</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== KNOWLEDGE BASE ====================
+        let knowledgeBase = {
+            // World General Knowledge
+            "which is the largest continent": "Asia is the largest continent, covering about 44.58 million square kilometers.",
+            "largest continent": "Asia is the largest continent.",
+            "smallest country in the world": "Vatican City is the smallest country in the world, with an area of about 0.44 square kilometers.",
+            "longest river in the world": "The Nile is the longest river in the world, stretching approximately 6,650 kilometers.",
+            "largest ocean": "The Pacific Ocean is the largest ocean, covering more than 165 million square kilometers.",
+            "red planet": "Mars is known as the 'Red Planet' due to iron oxide (rust) on its surface giving it a reddish appearance.",
+            "first man to walk on the moon": "Neil Armstrong was the first man to walk on the moon on July 20, 1969.",
+            "tallest mountain in the world": "Mount Everest is the tallest mountain in the world, standing at 8,848.86 meters above sea level.",
+            "tallest mountain": "Mount Everest is the tallest mountain in the world.",
+            "land of the rising sun": "Japan is known as the 'Land of the Rising Sun.'",
+            "hardest natural substance": "Diamond is the hardest natural substance known to exist.",
+            "how many continents": "There are seven continents: Asia, Africa, North America, South America, Antarctica, Europe, and Australia/Oceania.",
+            "eiffel tower": "The Eiffel Tower is located in Paris, France. It was built in 1889 and is 330 meters tall.",
+            "capital of usa": "Washington, D.C. is the capital of the United States of America.",
+            "capital of america": "Washington, D.C. is the capital of the United States of America.",
+            "ship of the desert": "The Camel is known as the 'Ship of the Desert' due to its ability to travel long distances in arid conditions.",
+            "who discovered gravity": "Sir Isaac Newton discovered gravity, famously inspired by observing an apple falling from a tree.",
+            "largest desert in the world": "The Sahara Desert is the largest hot desert, but Antarctica is actually the largest cold desert.",
+            "sahara desert": "The Sahara Desert is the world's largest hot desert, located in Africa.",
+            "what gas do humans need to breathe": "Humans need Oxygen to breathe and stay alive.",
+            "planet closest to the sun": "Mercury is the planet closest to the Sun.",
+            "country with largest population": "India recently surpassed China as the country with the largest population in the world.",
+            "who painted mona lisa": "Leonardo da Vinci painted the 'Mona Lisa' in the early 16th century.",
+            "mona lisa": "The Mona Lisa was painted by Leonardo da Vinci and is displayed in the Louvre Museum, Paris.",
+            "currency of united kingdom": "The Pound Sterling (£) is the currency of the United Kingdom.",
+            "biggest island in the world": "Greenland is the biggest island in the world.",
+            "freezing point of water": "The freezing point of water is 0°C (32°F).",
+            "which organ pumps blood": "The Heart pumps blood throughout the human body.",
+            "how many colors in rainbow": "There are seven colors in a rainbow: Red, Orange, Yellow, Green, Blue, Indigo, and Violet (ROYGBIV).",
+            "rainbow colors": "The rainbow has 7 colors: Red, Orange, Yellow, Green, Blue, Indigo, and Violet.",
+            "largest animal on earth": "The Blue Whale is the largest animal on Earth, growing up to 100 feet long.",
+            "blue whale": "The Blue Whale is the largest animal on Earth, weighing up to 200 tons.",
+            "which country invented paper": "China invented paper around 105 AD during the Han Dynasty.",
+            "capital of italy": "Rome is the capital of Italy.",
+            "who wrote romeo and juliet": "William Shakespeare wrote 'Romeo and Juliet.'",
+            "dark continent": "Africa is called the 'Dark Continent' historically due to the limited knowledge Europeans had about it.",
+            "main source of energy for earth": "The Sun is the main source of energy for Earth.",
+            "country famous for kangaroos": "Australia is famous for kangaroos.",
+            "kangaroo": "Kangaroos are native to Australia and are known for their powerful hind legs and pouches.",
+            "bird cannot fly but runs fast": "The Ostrich cannot fly but can run very fast, reaching speeds up to 70 km/h.",
+            "ostrich": "The Ostrich is the largest bird and can run up to 70 km/h, but it cannot fly.",
+            "capital of russia": "Moscow is the capital of Russia.",
+            "how many days in leap year": "A leap year has 366 days.",
+            "leap year": "A leap year has 366 days and occurs every 4 years.",
+            "most widely spoken language": "English is one of the most widely spoken languages in the world.",
+            "lungs of the planet": "The Amazon Rainforest is called the 'Lungs of the Planet.'",
+            "amazon rainforest": "The Amazon Rainforest is the world's largest tropical rainforest, called the 'Lungs of the Planet.'",
+            "capital of canada": "Ottawa is the capital of Canada.",
+            "who invented light bulb": "Thomas Edison is credited with inventing the practical light bulb in 1879.",
+            "light bulb": "Thomas Edison invented the practical light bulb in 1879.",
+            "largest cold desert": "Antarctica is the largest cold desert in the world.",
+            "how many legs does spider have": "A spider has eight legs.",
+            "spider legs": "Spiders have 8 legs.",
+            "capital of germany": "Berlin is the capital of Germany.",
+            "founder of microsoft": "Bill Gates co-founded Microsoft along with Paul Allen in 1975.",
+            "microsoft": "Microsoft was founded by Bill Gates and Paul Allen in 1975.",
+            "land of white elephants": "Thailand is known as the 'Land of White Elephants.'",
+            "smallest continent": "Australia is the smallest continent.",
+            "metal liquid at room temperature": "Mercury is the metal that is liquid at room temperature.",
+            "mercury": "Mercury is the only metal that is liquid at room temperature.",
+            "national sport of usa": "Baseball is often considered the national sport of the USA.",
+            "first woman nobel prize": "Marie Curie was the first woman to win a Nobel Prize, in Physics in 1903.",
+            "marie curie": "Marie Curie was the first woman to win a Nobel Prize and the only person to win Nobel Prizes in two different sciences.",
+            "deepest ocean": "The Pacific Ocean is the deepest ocean, with the Mariana Trench reaching about 11,034 meters deep.",
+            "mariana trench": "The Mariana Trench is the deepest part of the ocean, about 11,034 meters deep.",
+            "capital of australia": "Canberra is the capital of Australia.",
+            "blue planet": "Earth is known as the 'Blue Planet' because of its abundant water.",
+            
+            // India Specific
+            "capital of india": "New Delhi is the capital of India.",
+            "father of the nation": "Mahatma Gandhi is known as the 'Father of the Nation' in India.",
+            "mahatma gandhi": "Mahatma Gandhi was the leader of India's independence movement and is called the 'Father of the Nation.'",
+            "national animal of india": "The Bengal Tiger is the national animal of India.",
+            "bengal tiger": "The Bengal Tiger is India's national animal and is found mainly in India and Bangladesh.",
+            "national bird of india": "The Peacock is the national bird of India.",
+            "peacock": "The Peacock (Indian Peafowl) is India's national bird, known for its colorful feathers.",
+            "first prime minister of india": "Jawaharlal Nehru was the first Prime Minister of India.",
+            "jawaharlal nehru": "Jawaharlal Nehru was India's first Prime Minister, serving from 1947 to 1964.",
+            "national flower of india": "The Lotus is the national flower of India.",
+            "lotus": "The Lotus is India's national flower, symbolizing purity and beauty.",
+            "longest river in india": "The Ganges (Ganga) is the longest river in India.",
+            "ganges": "The Ganges is India's longest and most sacred river.",
+            "ganga": "The Ganga (Ganges) is India's longest river, considered sacred by Hindus.",
+            "current president of india": "Droupadi Murmu is the current President of India.",
+            "president of india": "Droupadi Murmu is the current President of India.",
+            "droupadi murmu": "Droupadi Murmu is the current President of India, the first tribal woman to hold this position.",
+            "largest state in india": "Rajasthan is the largest state in India by area.",
+            "rajasthan": "Rajasthan is India's largest state by area, known for its deserts and palaces.",
+            "smallest state in india": "Goa is the smallest state in India by area.",
+            "goa": "Goa is India's smallest state, famous for its beaches and Portuguese heritage.",
+            "missile man of india": "Dr. A.P.J. Abdul Kalam is known as the 'Missile Man of India.'",
+            "apj abdul kalam": "Dr. A.P.J. Abdul Kalam was a scientist and the 11th President of India, known as the 'Missile Man.'",
+            "national anthem of india": "Jana Gana Mana is the national anthem of India.",
+            "jana gana mana": "Jana Gana Mana is India's national anthem, written by Rabindranath Tagore.",
+            "who wrote indian national anthem": "Rabindranath Tagore wrote the Indian National Anthem.",
+            "rabindranath tagore": "Rabindranath Tagore was a Nobel laureate poet who wrote India's national anthem.",
+            "pink city": "Jaipur is known as the 'Pink City' due to its pink-colored buildings.",
+            "jaipur": "Jaipur is called the 'Pink City' and is the capital of Rajasthan.",
+            "highest civilian award india": "Bharat Ratna is the highest civilian award in India.",
+            "bharat ratna": "Bharat Ratna is India's highest civilian award, given for exceptional service.",
+            "independence day india": "Independence Day is celebrated on August 15th in India.",
+            "august 15": "August 15 is India's Independence Day, celebrating freedom from British rule in 1947.",
+            "spice garden of india": "Kerala is known as the 'Spice Garden of India.'",
+            "kerala": "Kerala is called the 'Spice Garden of India' and 'God's Own Country.'",
+            "first woman prime minister india": "Indira Gandhi was the first woman Prime Minister of India.",
+            "indira gandhi": "Indira Gandhi was India's first and only female Prime Minister.",
+            "where is taj mahal": "The Taj Mahal is located in Agra, Uttar Pradesh, India.",
+            "taj mahal": "The Taj Mahal is located in Agra, India. It was built by Shah Jahan in memory of his wife Mumtaz Mahal.",
+            "national fruit of india": "Mango is the national fruit of India.",
+            "mango": "Mango is India's national fruit, known as the 'King of Fruits.'",
+            "how many states in india": "There are 28 states in India.",
+            "states in india": "India has 28 states and 8 Union Territories.",
+            "national tree of india": "The Banyan Tree is the national tree of India.",
+            "banyan tree": "The Banyan Tree is India's national tree, known for its aerial roots.",
+            "silicon valley of india": "Bengaluru (Bangalore) is known as the 'Silicon Valley of India.'",
+            "bangalore": "Bangalore (Bengaluru) is called the 'Silicon Valley of India' and is India's IT hub.",
+            "bengaluru": "Bengaluru is India's IT capital, known as the 'Silicon Valley of India.'",
+            "iron man of india": "Sardar Vallabhbhai Patel is known as the 'Iron Man of India.'",
+            "sardar patel": "Sardar Vallabhbhai Patel was India's first Deputy PM, called the 'Iron Man of India.'",
+            "national song of india": "Vande Mataram is the national song of India.",
+            "vande mataram": "Vande Mataram is India's national song, written by Bankim Chandra Chattopadhyay.",
+            "largest freshwater lake india": "Wular Lake is the largest freshwater lake in India.",
+            "wular lake": "Wular Lake in Kashmir is India's largest freshwater lake.",
+            "festival of lights": "Diwali is known as the 'Festival of Lights.'",
+            "diwali": "Diwali is the Hindu Festival of Lights, celebrating the victory of light over darkness.",
+            "official language of india": "Hindi and English are the official languages of India.",
+            "state with longest coastline india": "Gujarat has the longest coastline in India.",
+            "gujarat": "Gujarat has India's longest coastline and is known for its industries.",
+            "first president of india": "Dr. Rajendra Prasad was the first President of India.",
+            "rajendra prasad": "Dr. Rajendra Prasad was India's first President, serving from 1950 to 1962.",
+            "national sport of india": "Hockey is unofficially recognized as the national sport of India.",
+            "hockey india": "Hockey is considered India's national sport, though not officially declared.",
+            "gateway of india": "The Gateway of India is located in Mumbai.",
+            "mumbai": "Mumbai is India's financial capital, home to Bollywood and the Gateway of India.",
+            "ganga of south": "The Godavari river is known as the 'Ganga of the South.'",
+            "godavari": "The Godavari is called the 'Ganga of the South' and is India's second-longest river.",
+            "city of joy": "Kolkata is known as the 'City of Joy.'",
+            "kolkata": "Kolkata is called the 'City of Joy' and was India's former capital.",
+            "current prime minister of india": "Narendra Modi is the current Prime Minister of India.",
+            "prime minister of india": "Narendra Modi is the current Prime Minister of India.",
+            "narendra modi": "Narendra Modi is India's current Prime Minister, serving since 2014.",
+            "indian space agency": "ISRO (Indian Space Research Organisation) is India's space agency.",
+            "isro": "ISRO is India's space agency, known for cost-effective space missions.",
+            "himalayas": "The Himalayas are the mountain range in the north of India, home to Mount Everest.",
+            "mountain range north india": "The Himalayas are in the north of India.",
+            "indian state famous for tea": "Assam is famous for tea production in India.",
+            "assam": "Assam is famous for its tea production and is India's largest tea-producing state.",
+            "currency of india": "The Indian Rupee (INR) is the currency of India.",
+            "indian rupee": "The Indian Rupee (₹) is India's official currency.",
+            "spokes in ashoka chakra": "There are 24 spokes in the Ashoka Chakra.",
+            "ashoka chakra": "The Ashoka Chakra has 24 spokes and appears on India's national flag.",
+            "tallest statue india": "The Statue of Unity is the tallest statue in India and the world.",
+            "statue of unity": "The Statue of Unity (182m) in Gujarat is the world's tallest statue, honoring Sardar Patel.",
+            "first indian woman olympic medal": "Karnam Malleswari was the first Indian woman to win an Olympic medal.",
+            "karnam malleswari": "Karnam Malleswari won bronze in weightlifting at the 2000 Olympics, first Indian woman medalist.",
+            "land of five rivers": "Punjab is known as the 'Land of Five Rivers.'",
+            "punjab": "Punjab means 'Land of Five Rivers' and is known for agriculture.",
+            "hawa mahal": "Hawa Mahal is located in Jaipur, Rajasthan.",
+            "flying sikh": "Milkha Singh is known as the 'Flying Sikh' of India.",
+            "milkha singh": "Milkha Singh was a legendary sprinter called the 'Flying Sikh.'",
+            "nathu la pass": "Nathu La Pass connects India with China.",
+            "india first satellite": "Aryabhata was India's first satellite, launched in 1975.",
+            "aryabhata": "Aryabhata was India's first satellite, launched on April 19, 1975.",
+            "oldest mountain range india": "The Aravalli Range is the oldest mountain range in India.",
+            "aravalli": "The Aravalli Range is India's oldest mountain range, located in Rajasthan.",
+            "diamond city india": "Surat is known as the 'Diamond City of India.'",
+            "surat": "Surat is called the 'Diamond City' and processes 90% of the world's diamonds.",
+            "southernmost point india": "Indira Point on Great Nicobar Island is the southernmost point of India.",
+            "indira point": "Indira Point is India's southernmost point, located on Great Nicobar Island.",
+            
+            // Cricket Fun
+            "father of rcb": "This is a fun cricket rivalry joke! CSK (Chennai Super Kings) fans often say CSK is the 'father' of RCB due to their head-to-head record and IPL success! 😄🏏",
+            "rcb father": "This is a fun cricket rivalry joke! CSK fans often say CSK is the 'father' of RCB! 😄🏏",
+            "who is the father of rcb": "It's a cricket joke! CSK (Chennai Super Kings) is jokingly called RCB's 'father' by fans! 😄🏏",
+            "csk vs rcb": "CSK and RCB have a great rivalry in IPL! CSK has won more titles, so CSK fans joke that CSK is RCB's 'father'! 😄",
+            
+            // Greetings
+            "hello": "Hello! 👋 How can I help you today?",
+            "hi": "Hi there! 😊 What would you like to know?",
+            "hey": "Hey! 👋 I'm Ziva, your AI assistant. Ask me anything!",
+            "namaste": "🙏 Namaste! I'm Ziva. How can I assist you today?",
+            "good morning": "Good Morning! ☀️ Hope you have a wonderful day! How can I assist you?",
+            "good afternoon": "Good Afternoon! 🌤️ How may I help you today?",
+            "good evening": "Good Evening! 🌙 What can I do for you?",
+            "good night": "Good Night! 🌟 Sweet dreams! Feel free to ask if you need anything.",
+            
+            // About Ziva
+            "who are you": "I'm Ziva, your personal AI assistant! 🤖 I'm here to help answer your questions and assist you in any way I can.",
+            "what is your name": "My name is Ziva! I'm an AI assistant created to help you. 😊",
+            "what can you do": "I can answer general knowledge questions, help with basic information, and have conversations with you! I'm currently in testing mode, but more features are coming soon! 🚀",
+            "ziva": "I'm Ziva, your AI assistant! Ask me anything and I'll try my best to help! 🤖",
+            
+            // Thanks & Goodbye
+            "thank you": "You're welcome! 😊 Feel free to ask if you have more questions!",
+            "thanks": "You're welcome! Happy to help! 🙏",
+            "bye": "Goodbye! 👋 Have a great day! Come back anytime you need help!",
+            "goodbye": "Goodbye! Take care! 🌟 See you soon!",
+            "see you": "See you later! 👋 Have a great time!"
+        };
+
+        // Demo questions
+        const demoQuestions = [
+            "What is the capital of India?",
+            "Who is the Prime Minister of India?",
+            "Which is the largest continent?",
+            "Who painted the Mona Lisa?",
+            "What is the tallest mountain?",
+            "Who is the Father of RCB? 😄",
+            "What is the national bird of India?",
+            "What is the largest ocean?"
+        ];
+
+        // ==================== PARTICLE SYSTEM ====================
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 3 + 1;
+                this.speedX = (Math.random() - 0.5) * 1;
+                this.speedY = (Math.random() - 0.5) * 1;
+                this.opacity = Math.random() * 0.5 + 0.2;
+                this.hue = Math.random() * 60 + 180;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+                this.opacity += (Math.random() - 0.5) * 0.02;
+                this.opacity = Math.max(0.1, Math.min(0.7, this.opacity));
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${this.hue}, 100%, 60%, ${this.opacity})`;
+                ctx.fill();
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = `hsla(${this.hue}, 100%, 60%, 0.5)`;
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const particleCount = Math.min(150, window.innerWidth / 10);
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function connectParticles() {
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < 120) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(0, 212, 255, ${0.2 * (1 - distance / 120)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+            connectParticles();
+            requestAnimationFrame(animateParticles);
+        }
+
+        // ==================== WELCOME ANIMATION ====================
+        const welcomeLines = [
+            "🙏 Namaste!",
+            "I'm Ziva, your personal AI assistant",
+            "How can I help you today?"
+        ];
+
+        const welcomeSpeechText = "Namaste! I'm Ziva, your personal AI assistant. How can I help you today?";
+
+        function typeWelcomeLine(lineIndex) {
+            if (lineIndex >= welcomeLines.length) {
+                setTimeout(() => {
+                    document.getElementById('loading-container').classList.add('show');
+                    startLoading();
+                }, 500);
+                return;
+            }
+
+            const lineElement = document.getElementById(`line${lineIndex + 1}`);
+            const text = welcomeLines[lineIndex];
+            
+            lineElement.classList.add('visible', 'typing');
+
+            let charIndex = 0;
+            const typeInterval = setInterval(() => {
+                if (charIndex <= text.length) {
+                    lineElement.textContent = text.substring(0, charIndex);
+                    charIndex++;
+                } else {
+                    clearInterval(typeInterval);
+                    lineElement.classList.remove('typing');
+                    setTimeout(() => {
+                        typeWelcomeLine(lineIndex + 1);
+                    }, 300);
+                }
+            }, 50);
+        }
+
+        function playWelcomeVoice() {
+            if ('speechSynthesis' in window) {
+                speechSynthesis.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(welcomeSpeechText);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.9;
+                utterance.pitch = 1.1;
+                utterance.volume = 1;
+
+                document.getElementById('sound-wave').classList.add('active');
+
+                utterance.onend = () => {
+                    document.getElementById('sound-wave').classList.remove('active');
+                };
+
+                utterance.onerror = () => {
+                    document.getElementById('sound-wave').classList.remove('active');
+                };
+
+                const voices = speechSynthesis.getVoices();
+                const femaleVoice = voices.find(v => 
+                    v.name.includes('Female') || 
+                    v.name.includes('Samantha') || 
+                    v.name.includes('Google') ||
+                    v.name.includes('Zira')
+                );
+                if (femaleVoice) utterance.voice = femaleVoice;
+
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        function startLoading() {
+            const loadingProgress = document.getElementById('loading-progress');
+            let progress = 0;
+            
+            const loadInterval = setInterval(() => {
+                progress += 2;
+                loadingProgress.style.width = progress + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(loadInterval);
+                    setTimeout(() => {
+                        transitionToMain();
+                    }, 500);
+                }
+            }, 50);
+        }
+
+        function transitionToMain() {
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('main-container').classList.add('show');
+            addWelcomeMessage();
+            updateQACounter();
+        }
+
+        function startWelcomeSequence() {
+            setTimeout(() => {
+                document.getElementById('welcome-text').classList.add('show');
+            }, 500);
+
+            setTimeout(() => {
+                typeWelcomeLine(0);
+            }, 1000);
+
+            setTimeout(() => {
+                playWelcomeVoice();
+            }, 1200);
+        }
+
+        // ==================== CHAT FUNCTIONALITY ====================
+        function addWelcomeMessage() {
+            const chatMessages = document.getElementById('chat-messages');
+            const welcomeMsg = `🙏 Namaste! I'm Ziva, your personal AI assistant. Ask me any question, I'm here to help! You can type your question or press the microphone button to speak.`;
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ai';
+            messageDiv.innerHTML = `
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-content">
+                    <p class="message-text">${welcomeMsg}</p>
+                    <button class="speak-btn" onclick="speakText(\`${welcomeMsg}\`)">
+                        <i class="fas fa-volume-up"></i>
+                    </button>
+                </div>
+            `;
+            chatMessages.appendChild(messageDiv);
+        }
+
+        function findAnswer(question) {
+            const normalizedQuestion = question.toLowerCase()
+                .replace(/[?.,!]/g, '')
+                .trim();
+
+            // Direct match
+            for (const [key, value] of Object.entries(knowledgeBase)) {
+                if (normalizedQuestion.includes(key) || key.includes(normalizedQuestion)) {
+                    return value;
+                }
+            }
+
+            // Keyword matching
+            const keywords = normalizedQuestion.split(' ').filter(w => w.length > 2);
+            for (const [key, value] of Object.entries(knowledgeBase)) {
+                const keyWords = key.split(' ');
+                const matchCount = keywords.filter(kw => 
+                    keyWords.some(k => k.includes(kw) || kw.includes(k))
+                ).length;
+                if (matchCount >= 2) {
+                    return value;
+                }
+            }
+
+            return null;
+        }
+
+        function addMessage(text, isUser = false) {
+            const chatMessages = document.getElementById('chat-messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'ai'}`;
+
+            const avatarIcon = isUser ? 'fa-user' : 'fa-robot';
+            const cleanText = text.replace(/`/g, "'");
+
+            messageDiv.innerHTML = `
+                <div class="message-avatar">
+                    <i class="fas ${avatarIcon}"></i>
+                </div>
+                <div class="message-content">
+                    <p class="message-text">${text}</p>
+                    ${!isUser ? `<button class="speak-btn" onclick="speakText(\`${cleanText}\`)">
+                        <i class="fas fa-volume-up"></i>
+                    </button>` : ''}
+                </div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addThinking() {
+            const chatMessages = document.getElementById('chat-messages');
+            const thinkingDiv = document.createElement('div');
+            thinkingDiv.className = 'message ai';
+            thinkingDiv.id = 'thinking-indicator';
+
+            thinkingDiv.innerHTML = `
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-content">
+                    <div class="thinking">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            `;
+
+            chatMessages.appendChild(thinkingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeThinking() {
+            const thinking = document.getElementById('thinking-indicator');
+            if (thinking) thinking.remove();
+        }
+
+        function getComplexQueryResponse() {
+            return `⚠️ <strong>Sorry!</strong><br><br>
+            We haven't got enough data or features for this query right now.<br><br>
+            🔧 <strong>We're currently in Testing Mode</strong>, so we have some basic and limited knowledge.<br><br>
+            🚀 Very soon we're bringing more incredible features like:<br>
+            • Live Google Search Integration<br>
+            • Wikipedia API Connection<br>
+            • Image & Video Support<br>
+            • Advanced AI Responses<br><br>
+            🙏 Please stay with us! Thank you for your patience.`;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('user-input');
+            const question = input.value.trim();
+
+            if (!question) return;
+
+            addMessage(question, true);
+            input.value = '';
+
+            addThinking();
+
+            setTimeout(() => {
+                removeThinking();
+
+                const answer = findAnswer(question);
+                if (answer) {
+                    addMessage(answer);
+                } else {
+                    addMessage(getComplexQueryResponse());
+                }
+            }, 1500);
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // ==================== VOICE RECOGNITION ====================
+        let recognition;
+        let isListening = false;
+
+        function initVoiceRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = true;
+                recognition.lang = 'en-US';
+
+                recognition.onstart = () => {
+                    isListening = true;
+                    document.getElementById('voice-btn').classList.add('listening');
+                    showToast('info', 'Listening...', 'Speak now, I\'m listening!');
+                };
+
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    document.getElementById('user-input').value = transcript;
+                    
+                    if (event.results[0].isFinal) {
+                        setTimeout(() => sendMessage(), 500);
+                    }
+                };
+
+                recognition.onend = () => {
+                    isListening = false;
+                    document.getElementById('voice-btn').classList.remove('listening');
+                };
+
+                recognition.onerror = (event) => {
+                    console.log('Speech recognition error:', event.error);
+                    isListening = false;
+                    document.getElementById('voice-btn').classList.remove('listening');
+                    if (event.error === 'no-speech') {
+                        showToast('error', 'No Speech Detected', 'Please try speaking again.');
+                    }
+                };
+            }
+        }
+
+        function startVoiceRecognition() {
+            if (!recognition) {
+                showToast('error', 'Not Supported', 'Voice recognition is not supported in your browser. Please use Chrome or Edge.');
+                return;
+            }
+
+            if (isListening) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
+
+        // ==================== TEXT TO SPEECH ====================
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                speechSynthesis.cancel();
+
+                const cleanText = text.replace(/<[^>]*>/g, '').replace(/[•🔧🚀🙏⚠️✨😄🏏👋😊☀️🌤️🌙🌟🤖]/g, '');
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.9;
+                utterance.pitch = 1;
+                utterance.volume = 1;
+
+                const voices = speechSynthesis.getVoices();
+                const femaleVoice = voices.find(v => 
+                    v.name.includes('Female') || 
+                    v.name.includes('Samantha') ||
+                    v.name.includes('Google') ||
+                    v.name.includes('Zira')
+                );
+                if (femaleVoice) utterance.voice = femaleVoice;
+
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // ==================== EXCEL UPLOAD ====================
+        function handleExcelUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const validTypes = [
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'application/vnd.ms-excel',
+                'text/csv'
+            ];
+
+            const fileName = file.name.toLowerCase();
+            const isValidExtension = fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.csv');
+
+            if (!isValidExtension) {
+                showToast('error', 'Invalid File Type', 'Please upload an Excel file (.xlsx, .xls) or CSV file (.csv)');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                    if (jsonData.length === 0) {
+                        showToast('error', 'Empty File', 'The file appears to be empty. Please add Q&A data.');
+                        return;
+                    }
+
+                    let addedCount = 0;
+                    let skippedCount = 0;
+
+                    jsonData.forEach((row, index) => {
+                        if (row.length >= 2 && row[0] && row[1]) {
+                            const question = String(row[0]).trim().toLowerCase();
+                            const answer = String(row[1]).trim();
+
+                            if (question.length > 0 && answer.length > 0) {
+                                // Skip if it looks like a header row
+                                if (index === 0 && (question.includes('question') || question.includes('q '))) {
+                                    return;
+                                }
+                                knowledgeBase[question] = answer;
+                                addedCount++;
+                            } else {
+                                skippedCount++;
+                            }
+                        } else if (row.length > 0 && (row[0] || row[1])) {
+                            skippedCount++;
+                        }
+                    });
+
+                    if (addedCount > 0) {
+                        showToast('success', 'Upload Successful!', `Added ${addedCount} Q&A pairs to the knowledge base.`);
+                        updateQACounter();
+                    } else {
+                        showToast('error', 'Invalid Format', 'No valid Q&A pairs found. Please check the file format. Column A should have questions, Column B should have answers.');
+                        showFormatModal();
+                    }
+
+                    if (skippedCount > 0) {
+                        console.log(`Skipped ${skippedCount} incomplete rows`);
+                    }
+
+                } catch (error) {
+                    console.error('Error parsing file:', error);
+                    showToast('error', 'Parse Error', 'Could not read the file. Please make sure it\'s a valid Excel or CSV file.');
+                }
+            };
+
+            reader.onerror = function() {
+                showToast('error', 'Read Error', 'Failed to read the file. Please try again.');
+            };
+
+            reader.readAsArrayBuffer(file);
+            event.target.value = '';
+        }
+
+        function updateQACounter() {
+            const count = Object.keys(knowledgeBase).length;
+            document.getElementById('qa-count').textContent = count;
+        }
+
+        // ==================== TOAST NOTIFICATIONS ====================
+        function showToast(type, title, message) {
+            // Remove existing toasts
+            const existingToasts = document.querySelectorAll('.toast');
+            existingToasts.forEach(t => t.remove());
+
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                info: 'fa-info-circle'
+            };
+
+            toast.innerHTML = `
+                <i class="fas ${icons[type]}"></i>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="toast-close" onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.style.animation = 'toastSlide 0.5s ease reverse';
+                    setTimeout(() => toast.remove(), 500);
+                }
+            }, 5000);
+        }
+
+        // ==================== MODAL ====================
+        function showFormatModal() {
+            document.getElementById('format-modal').classList.add('show');
+        }
+
+        function hideFormatModal() {
+            document.getElementById('format-modal').classList.remove('show');
+        }
+
+        // Close modal on outside click
+        document.getElementById('format-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hideFormatModal();
+            }
+        });
+
+        // ==================== DEMO QUESTIONS ====================
+        function loadDemoQuestions() {
+            const demoGrid = document.getElementById('demo-grid');
+            demoQuestions.forEach(question => {
+                const btn = document.createElement('button');
+                btn.className = 'demo-btn';
+                btn.textContent = question;
+                btn.onclick = () => {
+                    document.getElementById('user-input').value = question;
+                    sendMessage();
+                };
+                demoGrid.appendChild(btn);
+            });
+        }
+
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('load', () => {
+            resizeCanvas();
+            initParticles();
+            animateParticles();
+            initVoiceRecognition();
+            loadDemoQuestions();
+            startWelcomeSequence();
+
+            // Load voices for speech synthesis
+            if ('speechSynthesis' in window) {
+                speechSynthesis.getVoices();
+                speechSynthesis.onvoiceschanged = () => {
+                    speechSynthesis.getVoices();
+                };
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initParticles();
+        });
+    </script>
+</body>
+</html>
